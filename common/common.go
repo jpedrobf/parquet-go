@@ -962,7 +962,10 @@ func SizeOf(val reflect.Value) int64 {
 	case reflect.Int64:
 		return 8
 	case reflect.String:
-		return int64(val.Len())
+		// String header in Go is 16 bytes (pointer + length)
+		// Adding this overhead improves size estimation for large strings,
+		// which helps trigger flush earlier and reduces memory usage.
+		return int64(val.Len()) + 16
 	case reflect.Float32:
 		return 4
 	case reflect.Float64:

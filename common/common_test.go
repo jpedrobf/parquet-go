@@ -257,12 +257,12 @@ func TestSizeOf(t *testing.T) {
 		{reflect.ValueOf(bool(true)), 1},
 		{reflect.ValueOf(int32(1)), 4},
 		{reflect.ValueOf(int64(1)), 8},
-		{reflect.ValueOf(string("012345678901")), 12},
+		{reflect.ValueOf(string("012345678901")), 28}, // 12 + 16 overhead
 		{reflect.ValueOf(float32(0.1)), 4},
 		{reflect.ValueOf(float64(0.1)), 8},
-		{reflect.ValueOf(string("hello")), 5},
-		{reflect.ValueOf(string("hello")), 5},
-		{reflect.ValueOf(string("hello")), 5},
+		{reflect.ValueOf(string("hello")), 21}, // 5 + 16 overhead
+		{reflect.ValueOf(string("hello")), 21}, // 5 + 16 overhead
+		{reflect.ValueOf(string("hello")), 21}, // 5 + 16 overhead
 		{reflect.ValueOf(int32(1)), 4},
 		{reflect.ValueOf(int32(1)), 4},
 		{reflect.ValueOf(int32(1)), 4},
@@ -276,16 +276,16 @@ func TestSizeOf(t *testing.T) {
 		{reflect.ValueOf(int64(1)), 8},
 		{reflect.ValueOf(int64(1)), 8},
 		{reflect.ValueOf(int64(1)), 8},
-		{reflect.ValueOf(string("012345678901")), 12},
-		{reflect.ValueOf(string("0123")), 4},
-		{reflect.ValueOf(new(string)), 0},
+		{reflect.ValueOf(string("012345678901")), 28}, // 12 + 16 overhead
+		{reflect.ValueOf(string("0123")), 20},         // 4 + 16 overhead
+		{reflect.ValueOf(new(string)), 16},            // empty string still has 16 byte overhead
 		{reflect.ValueOf((*string)(nil)), 0},
 		{reflect.ValueOf([]int32{1, 2, 3}), 12},
 		{reflect.ValueOf(map[string]int32{
 			string("1"):   1,
 			string("11"):  11,
 			string("111"): 111,
-		}), 18},
+		}), 66}, // (1+16)+(2+16)+(3+16) + 3*4 = 17+18+19+12 = 66
 		{reflect.ValueOf(struct {
 			A int32
 			B int64
@@ -297,7 +297,7 @@ func TestSizeOf(t *testing.T) {
 				string("hello"): string("012345678901"),
 				string("world"): string("012345678901"),
 			},
-		}), 60},
+		}), 188}, // 4+8 + 4*(5+16) + 4*(5+16+12+16) = 12 + 78 + 98 = 188
 	}
 
 	for _, data := range testData {

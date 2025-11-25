@@ -30,6 +30,11 @@ type ParquetWriter struct {
 	CompressionType parquet.CompressionCodec
 	Offset          int64
 
+	// MaxBufferSize limits memory buffering before forcing a flush.
+	// This is useful when writing rows with large fields to prevent OOM.
+	// Default: 64MB. Set to 0 to disable (use RowGroupSize only).
+	MaxBufferSize int64
+
 	Objs              []interface{}
 	ObjsSize          int64
 	ObjSize           int64
@@ -62,6 +67,7 @@ func NewParquetWriter(pFile source.ParquetFile, obj interface{}, np int64) (*Par
 	res.NP = np
 	res.PageSize = 8 * 1024              //8K
 	res.RowGroupSize = 128 * 1024 * 1024 //128M
+	res.MaxBufferSize = 64 * 1024 * 1024 //64MB - limits memory for large field writes
 	res.CompressionType = parquet.CompressionCodec_SNAPPY
 	res.ObjsSize = 0
 	res.CheckSizeCritical = 0
@@ -247,7 +253,9 @@ func (pw *ParquetWriter) Write(src interface{}) error {
 
 	criSize := pw.NP * pw.PageSize * pw.SchemaHandler.GetColumnNum()
 
-	if pw.ObjsSize >= criSize {
+	// Check both criSize and MaxBufferSize to trigger flush.
+	// MaxBufferSize provides a hard limit on memory usage for large field writes.
+	if pw.ObjsSize >= criSize || (pw.MaxBufferSize > 0 && pw.ObjsSize >= pw.MaxBufferSize) {
 		err = pw.Flush(false)
 
 	} else {
